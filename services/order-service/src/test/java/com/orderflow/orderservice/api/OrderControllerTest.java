@@ -1,5 +1,6 @@
 package com.orderflow.orderservice.api;
 
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -11,17 +12,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.orderflow.orderservice.order.Order;
 import com.orderflow.orderservice.service.OrderService;
 
-@Import(OrderService.class)
 @WebMvcTest(OrderController.class)
 class OrderControllerTest {
     @Autowired 
     private MockMvc mockMvc;
+
+    // Inject a mock service instead of importing real service (it has a dependency not in test context)
+    @MockitoBean 
+    private OrderService orderService;
     
     @Test 
     void testGetHealth() throws Exception {
@@ -39,6 +44,10 @@ class OrderControllerTest {
                     "quantity": 2
                 }
                     """;
+
+        // Tells what the mock should return for the call
+        when(orderService.createOrder("SKU-100", 2))
+            .thenReturn(new Order("SKU-100", 2));
 
         mockMvc.perform(post("/api/orders")
                 .contentType(MediaType.APPLICATION_JSON)
