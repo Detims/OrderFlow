@@ -45,9 +45,12 @@ class OrderControllerTest {
                 }
                     """;
 
-        // Tells what the mock should return for the call
+        // Stub that tells what the mock should return for the call
+        Order expectedOrder = new Order("SKU-100", 2);
+        expectedOrder.setId(42L);
+    
         when(orderService.createOrder("SKU-100", 2))
-            .thenReturn(new Order("SKU-100", 2));
+            .thenReturn(expectedOrder);
 
         mockMvc.perform(post("/api/orders")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -55,7 +58,8 @@ class OrderControllerTest {
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.sku").value("SKU-100"))
             .andExpect(jsonPath("$.quantity").value(2))
-            .andExpect(jsonPath("$.status").value("PENDING"));
+            .andExpect(jsonPath("$.status").value("PENDING"))
+            .andExpect(jsonPath("$.id").value("42"));
     }
 
     @Test 

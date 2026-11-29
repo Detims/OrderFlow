@@ -1,6 +1,7 @@
 package com.orderflow.orderservice.order;
 
 public class Order {
+    private Long id;
     public enum OrderStatus {
         PENDING,
         CONFIRMED,
@@ -25,9 +26,18 @@ public class Order {
         }
         OrderRequest request = new OrderRequest(sku, quantity);
 
+        this.id = null;
         this.sku = request.sku;
         this.quantity = request.quantity;
         this.status = OrderStatus.PENDING;
+    }
+
+    public Long getId() {
+        return this.id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getSku() {

@@ -18,7 +18,8 @@ public class OrderService {
         Order order = new Order(sku, quantity);
         OrderEntity entity = new OrderEntity(order.getSku(), order.getQuantity(), order.getStatus());
 
-        orderRepository.save(entity);
+        entity = orderRepository.save(entity);
+        order.setId(entity.getId());
 
         return order;
     }

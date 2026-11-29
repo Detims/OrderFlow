@@ -15,16 +15,33 @@ import jakarta.persistence.Table;
 @Table(name = "orders")
 public class OrderEntity {
 
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) Long id;
-    @Column(nullable = false) String sku;
-    int quantity;
-    @Column(nullable = false) @Enumerated(EnumType.STRING) OrderStatus status;
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
+    @Column(nullable = false) private String sku;
+    private int quantity;
+    @Column(nullable = false) @Enumerated(EnumType.STRING) private OrderStatus status;
 
+    // JPA needs this for reading rows
     protected OrderEntity() {}
 
     public OrderEntity(String sku, int quantity, OrderStatus status) {
         this.sku = sku;
         this.quantity = quantity;
         this.status = status;
+    }
+
+    public Long getId() {
+        return this.id;
+    }
+
+    public String getSku() {
+        return this.sku;
+    }
+
+    public int getQuantity() {
+        return this.quantity;
+    }
+
+    public OrderStatus getStatus() {
+        return this.status;
     }
 }

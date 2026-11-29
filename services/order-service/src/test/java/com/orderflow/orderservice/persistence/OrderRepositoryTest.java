@@ -20,12 +20,12 @@ public class OrderRepositoryTest {
         OrderEntity entity = new OrderEntity("SKU-100", 1, OrderStatus.PENDING);
 
         repository.save(entity);
-        Long id = entity.id;
+        Long id = entity.getId();
 
         OrderEntity found = repository.findById(id).orElseThrow();
 
-        assertEquals("SKU-100", found.sku);
-        assertEquals(1, found.quantity);
-        assertEquals(OrderStatus.PENDING, found.status);
+        assertEquals("SKU-100", found.getSku());
+        assertEquals(1, found.getQuantity());
+        assertEquals(OrderStatus.PENDING, found.getStatus());
     }
 }
