@@ -7,6 +7,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -15,6 +17,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.orderflow.orderservice.exception.OrderNotFoundException;
 import com.orderflow.orderservice.order.Order;
 import com.orderflow.orderservice.order.Order.OrderStatus;
 import com.orderflow.orderservice.persistence.OrderEntity;
@@ -76,5 +79,26 @@ public class OrderServiceTest {
         Order order = orderService.createOrder("SKU-100", 2);
 
         assertEquals(42L, order.getId());
+    }
+
+    @Test
+    void retrieveNonExistentOrder() {
+        assertThrows(OrderNotFoundException.class, () -> orderService.findOrder((long) -1));
+    }
+
+    @Test
+    void retrieveOrder() {
+        when(repository.findById(42L)).thenReturn(Optional.of(savedEntity));
+        when(savedEntity.getId()).thenReturn(42L);
+        when(savedEntity.getSku()).thenReturn("SKU-100");
+        when(savedEntity.getQuantity()).thenReturn(2);
+        when(savedEntity.getStatus()).thenReturn(OrderStatus.PENDING);
+
+        Order order = orderService.findOrder(42L);
+
+        assertEquals(42L, order.getId());
+        assertEquals("SKU-100", order.getSku());
+        assertEquals(2, order.getQuantity());
+        assertEquals(OrderStatus.PENDING, order.getStatus());
     }
 }

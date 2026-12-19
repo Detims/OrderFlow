@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.orderflow.orderservice.exception.OrderNotFoundException;
 import com.orderflow.orderservice.order.Order;
 import com.orderflow.orderservice.service.OrderService;
 
@@ -30,7 +31,6 @@ class OrderControllerTest {
     
     @Test 
     void testGetHealth() throws Exception {
-        
         mockMvc.perform(get("/api/health"))
                 .andExpect(status().isOk())
                 .andExpect(content().string("order-service is running."));
@@ -90,5 +90,32 @@ class OrderControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(request))
             .andExpect(status().isBadRequest());
+    }
+    
+    @Test
+    void testGetOrder() throws Exception {
+
+        // Stub mock service to return order with sample ID
+        Order expectedOrder = new Order("SKU-100", 2);
+        expectedOrder.setId(42L);
+
+        when(orderService.findOrder(42L))
+            .thenReturn(expectedOrder);
+
+        mockMvc.perform(get("/api/orders/42"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sku").value("SKU-100"))
+                .andExpect(jsonPath("$.quantity").value(2))
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.id").value("42"));
+    }
+
+    @Test
+    void testGetNonExistentOrder() throws Exception {
+        when(orderService.findOrder(42L))
+            .thenThrow(new OrderNotFoundException(42L));
+
+        mockMvc.perform(get("/api/orders/42"))
+                .andExpect(status().isNotFound());
     }
 }

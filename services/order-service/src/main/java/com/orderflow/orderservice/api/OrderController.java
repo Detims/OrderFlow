@@ -2,6 +2,7 @@ package com.orderflow.orderservice.api;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.orderflow.orderservice.order.Order;
@@ -26,6 +27,11 @@ public class OrderController {
     @GetMapping("/health")
     public String health() {
         return "order-service is running.";
+    }
+
+    @GetMapping("/orders/{id}")
+    public Order getOrder(@PathVariable Long id) {
+        return this.orderService.findOrder(id);
     }
 
     @PostMapping("/orders")
