@@ -2,9 +2,7 @@ package com.orderflow.inventoryservice.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -33,40 +31,37 @@ public class InventoryServiceTest {
     @Test
     void checkInvalidRequest() {
         assertThrows(IllegalArgumentException.class, () -> inventoryService.reserveStock("", 2));
-    
-        // Verify repository.save(...) was never called
-        verify(repository, never()).save(any(InventoryEntity.class));
+
+        // Check if validation happened before repository call
+        verifyNoInteractions(repository);
     }
 
     @Test
     void checkUnknownSku() {
+        when(repository.subtractStock("SKU-104", 2)).thenReturn(0);
         when(repository.findBySku("SKU-104")).thenReturn(Optional.empty());
         
         assertThrows(InventoryNotFoundException.class, () -> inventoryService.reserveStock("SKU-104", 2));
-        
-        verify(repository, never()).save(any(InventoryEntity.class));
     }
 
     @Test
     void checkInsufficientStock() {
+        when(repository.subtractStock("SKU-100", 5)).thenReturn(0);
         when(repository.findBySku("SKU-100")).thenReturn(Optional.of(savedEntity));
-        when(savedEntity.getQuantity()).thenReturn(2);
         
         assertThrows(InsufficientStockException.class, () -> inventoryService.reserveStock("SKU-100", 5));
-    
-        verify(repository, never()).save(any(InventoryEntity.class));
     }
 
     @Test
     void checkReserveQuantity() {
-        InventoryEntity entity = new InventoryEntity("SKU-100", 10);
-        when(repository.findBySku("SKU-100")).thenReturn(Optional.of(entity));
-        when(repository.save(entity)).thenReturn(entity);
+        String sku = "SKU-INT-100";
+        InventoryEntity entity = new InventoryEntity(sku, 8); // Return entity with remaining quantity
+        
+        when(repository.subtractStock(sku, 2)).thenReturn(1);
+        when(repository.findBySku(sku)).thenReturn(Optional.of(entity));
 
-        InventoryEntity result = inventoryService.reserveStock("SKU-100", 2);
+        InventoryEntity result = inventoryService.reserveStock(sku, 2);
 
-        // Verify quantity decrease occurred and entity saved
         assertEquals(8, result.getQuantity());
-        verify(repository).save(entity);
     }
 }
