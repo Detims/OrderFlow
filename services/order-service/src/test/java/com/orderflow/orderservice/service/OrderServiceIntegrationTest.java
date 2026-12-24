@@ -18,7 +18,7 @@ public class OrderServiceIntegrationTest {
     
 
     @Test
-    public void testCreateOrder() {
+    void testCreateOrder() {
         Order order = orderService.createOrder("SKU-100", 2);
         
         Order foundOrder = orderService.findOrder(order.getId());

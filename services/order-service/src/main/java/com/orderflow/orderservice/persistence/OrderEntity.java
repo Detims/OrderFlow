@@ -17,7 +17,7 @@ public class OrderEntity {
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @Column(nullable = false) private String sku;
-    private int quantity;
+    @Column(nullable = false) private int quantity;
     @Column(nullable = false) @Enumerated(EnumType.STRING) private OrderStatus status;
 
     // JPA needs this for reading rows
