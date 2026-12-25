@@ -18,6 +18,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.orderflow.orderservice.exception.OrderNotFoundException;
+import com.orderflow.orderservice.messaging.ReservationRequestPublisher;
+import com.orderflow.orderservice.messaging.ReservationRequested;
 import com.orderflow.orderservice.order.Order;
 import com.orderflow.orderservice.order.Order.OrderStatus;
 import com.orderflow.orderservice.persistence.OrderEntity;
@@ -30,6 +32,9 @@ public class OrderServiceTest {
     
     @Mock
     private OrderEntity savedEntity;
+
+    @Mock
+    private ReservationRequestPublisher reservationRequestPublisher;
     
     @InjectMocks 
     private OrderService orderService;
@@ -41,9 +46,13 @@ public class OrderServiceTest {
     void checkOrderService() {
         // Stub that returns saved entity when save is called
         when(repository.save(any(OrderEntity.class))).thenReturn(savedEntity);
+        when(savedEntity.getId()).thenReturn(42L);
+
         Order order = orderService.createOrder("SKU-100", 2);
         
         verify(repository).save(any(OrderEntity.class));
+        // check the exact record handed to publisher
+        verify(reservationRequestPublisher).publish(new ReservationRequested(42L, "SKU-100", 2));
 
         assertEquals("SKU-100", order.getSku());
         assertEquals(2, order.getQuantity());

@@ -1,5 +1,8 @@
 package com.orderflow.orderservice.service;
 
+import com.orderflow.orderservice.messaging.ReservationRequestPublisher;
+import com.orderflow.orderservice.messaging.ReservationRequested;
+
 import org.springframework.stereotype.Service;
 
 import com.orderflow.orderservice.exception.OrderNotFoundException;
@@ -10,10 +13,12 @@ import com.orderflow.orderservice.persistence.OrderRepository;
 
 @Service 
 public class OrderService {
+    private final ReservationRequestPublisher reservationRequestPublisher;
     private final OrderRepository orderRepository;
 
-    public OrderService(OrderRepository orderRepository) {
+    public OrderService(OrderRepository orderRepository, ReservationRequestPublisher reservationRequestPublisher) {
         this.orderRepository = orderRepository;
+        this.reservationRequestPublisher = reservationRequestPublisher;
     }
 
     public Order createOrder(String sku, int quantity) {
@@ -22,6 +27,8 @@ public class OrderService {
 
         entity = orderRepository.save(entity);
         order.setId(entity.getId());
+
+        reservationRequestPublisher.publish(new ReservationRequested(order.getId(), order.getSku(), order.getQuantity()));
 
         return order;
     }

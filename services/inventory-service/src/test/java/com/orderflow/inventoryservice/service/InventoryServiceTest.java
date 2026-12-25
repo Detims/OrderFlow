@@ -23,7 +23,8 @@ public class InventoryServiceTest {
     @Mock
     private InventoryRepository repository;
 
-    @Mock private InventoryEntity savedEntity;
+    @Mock 
+    private InventoryEntity savedEntity;
 
     @InjectMocks
     private InventoryService inventoryService;
