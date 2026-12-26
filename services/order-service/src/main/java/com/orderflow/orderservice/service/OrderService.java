@@ -11,6 +11,8 @@ import com.orderflow.orderservice.order.Order.OrderStatus;
 import com.orderflow.orderservice.persistence.OrderEntity;
 import com.orderflow.orderservice.persistence.OrderRepository;
 
+import jakarta.transaction.Transactional;
+
 @Service 
 public class OrderService {
     private final ReservationRequestPublisher reservationRequestPublisher;
@@ -47,5 +49,20 @@ public class OrderService {
             order.reject();
 
         return order;
+    }
+
+    @Transactional
+    public void applyReservationResult(Long orderId, OrderStatus newStatus) {
+        if (newStatus != OrderStatus.CONFIRMED && newStatus != OrderStatus.REJECTED) {
+            throw new IllegalArgumentException("New status should either be CONFIRMED or REJECTED.");
+        }
+
+        OrderEntity entity = orderRepository.findById(orderId)
+            .orElseThrow(() -> new OrderNotFoundException(orderId));
+                
+        // Only update entity if status is PENDING
+        if (entity.getStatus() != OrderStatus.PENDING) return;
+
+        entity.setStatus(newStatus);
     }
 }

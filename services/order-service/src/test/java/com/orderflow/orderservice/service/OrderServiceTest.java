@@ -110,4 +110,16 @@ public class OrderServiceTest {
         assertEquals(2, order.getQuantity());
         assertEquals(OrderStatus.PENDING, order.getStatus());
     }
+
+    @Test
+    void checkConfirmedOrderDoesNotChangeWhenRejecting() {
+        Long orderId = 42L;
+        OrderEntity entity = new OrderEntity("SKU-100", 2, OrderStatus.CONFIRMED);
+
+        when(repository.findById(orderId)).thenReturn(Optional.of(entity));
+
+        orderService.applyReservationResult(orderId, OrderStatus.REJECTED);
+
+        assertEquals(OrderStatus.CONFIRMED, entity.getStatus());
+    }
 }

@@ -50,8 +50,8 @@ public class ReservationRequestConsumerIntegrationTest {
         requestQueueUrl = sqsClient.createQueue(builder -> builder.queueName(requestQueueName)).queueUrl();
         resultQueueUrl = sqsClient.createQueue(builder -> builder.queueName(resultQueueName)).queueUrl();
         
-            var publisher = new ReservationResultPublisher(sqsClient, objectMapper, resultQueueName);
-            consumer = new ReservationRequestConsumer(sqsClient, objectMapper, inventoryService, publisher, requestQueueName);
+        var publisher = new ReservationResultPublisher(sqsClient, objectMapper, resultQueueName);
+        consumer = new ReservationRequestConsumer(sqsClient, objectMapper, inventoryService, publisher, requestQueueName);
     }
 
     @Test

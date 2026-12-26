@@ -44,4 +44,8 @@ public class OrderEntity {
     public OrderStatus getStatus() {
         return this.status;
     }
+
+    public void setStatus(OrderStatus status) {
+        this.status = status;
+    }
 }
