@@ -6,8 +6,6 @@ import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import com.orderflow.inventoryservice.exception.InsufficientStockException;
-import com.orderflow.inventoryservice.exception.InventoryNotFoundException;
 import com.orderflow.inventoryservice.messaging.ReservationResult.ReservationStatus;
 
 import software.amazon.awssdk.services.sqs.SqsClient;
@@ -35,40 +33,40 @@ public class ReservationRequestConsumer {
         this.requestQueueName = requestQueueName;
     }
 
-    public Optional<ReservationRequested> receiveOne() {
-        String queueURL = sqsClient.getQueueUrl(builder -> builder.queueName(requestQueueName)).queueUrl(); // Resolve queue name order-requests to a URL
-        
+    public Optional<Message> receiveOne(String queueUrl) {
         var response = sqsClient.receiveMessage(builder -> builder
-            .queueUrl(queueURL)
+            .queueUrl(queueUrl)
             .maxNumberOfMessages(1)
             .waitTimeSeconds(5));
-
-        if (response.messages().isEmpty()) return Optional.empty();
-        
-        // Only one message is received
-        Message message = response.messages().get(0);
-        ReservationRequested record = objectMapper.readValue(message.body(), ReservationRequested.class);
-        
-        return Optional.of(record);
+    
+        return response.messages().stream().findFirst();
     }
 
     public ReservationResult handle(ReservationRequested request) {
-        try {
-            inventoryService.reserveStock(request.sku(), request.quantity());
-        } catch (InventoryNotFoundException | InsufficientStockException err) {
-            return new ReservationResult(request.orderId(), ReservationStatus.REJECTED);
-        }
+        ReservationStatus status = inventoryService.reserveForOrder(request.orderId(), request.sku(), request.quantity());
 
-        return new ReservationResult(request.orderId(), ReservationStatus.CONFIRMED);
+        return new ReservationResult(request.orderId(), status);
     }
 
     public void processOne() {
-        Optional<ReservationRequested> record = receiveOne();
+        String queueUrl = sqsClient.getQueueUrl(builder -> builder.queueName(requestQueueName)).queueUrl(); // Resolve queue name order-requests to a URL
+        
+        Optional<Message> received = receiveOne(queueUrl);
 
         // If the queue is empty, there is nothing to publish
-        if (record.isEmpty()) return;
+        if (received.isEmpty()) return;
 
-        ReservationResult result = handle(record.get());
+        Message message = received.get();
+
+        ReservationRequested request = objectMapper.readValue(message.body(), ReservationRequested.class);
+
+        ReservationResult result = handle(request);
+
         publisher.publish(result);
+
+        // After handle is successul, delete request with receipt handle
+        sqsClient.deleteMessage(builder -> builder
+            .queueUrl(queueUrl)
+            .receiptHandle(message.receiptHandle()));
     }
 }

@@ -17,6 +17,7 @@ public class InventoryEntity {
     @Column(nullable = false, unique = true) private String sku;
     @Column(nullable = false) private int quantity;
 
+    // JPA requires a no-argument constructor to create entities
     protected InventoryEntity() {}
 
     public InventoryEntity(String sku, int quantity) {

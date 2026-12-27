@@ -12,9 +12,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import com.orderflow.inventoryservice.messaging.ReservationResult.ReservationStatus;
 import com.orderflow.inventoryservice.persistence.InventoryEntity;
 import com.orderflow.inventoryservice.persistence.InventoryRepository;
+import com.orderflow.inventoryservice.persistence.ReservationOutcomeRepository;
 import com.orderflow.inventoryservice.service.InventoryService;
 
 import software.amazon.awssdk.services.sqs.SqsClient;
+import software.amazon.awssdk.services.sqs.model.Message;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(properties = {
@@ -33,6 +35,9 @@ public class ReservationRequestConsumerIntegrationTest {
 
     @Autowired 
     private InventoryRepository inventoryRepository;
+
+    @Autowired
+    private ReservationOutcomeRepository outcomeRepository;
 
     @Autowired
     private InventoryService inventoryService;
@@ -62,9 +67,10 @@ public class ReservationRequestConsumerIntegrationTest {
                 {"orderId":23,"sku":"SKU-100","quantity":2}
                 """));
 
-        ReservationRequested received = consumer.receiveOne().orElseThrow();
-        
-        assertEquals(new ReservationRequested(23L, "SKU-100", 2), received);
+        Message received = consumer.receiveOne(requestQueueUrl).orElseThrow();
+        ReservationRequested request = objectMapper.readValue(received.body(), ReservationRequested.class);
+
+        assertEquals(new ReservationRequested(23L, "SKU-100", 2), request);
     }
 
     @Test 
@@ -73,29 +79,28 @@ public class ReservationRequestConsumerIntegrationTest {
         String sku = "SKU-TEST-" + UUID.randomUUID();
         Long inventoryId = inventoryRepository.saveAndFlush(new InventoryEntity(sku, 5)).getId();
 
-        try {
-            var request = new ReservationRequested(42L, sku, 2);
+        var request = new ReservationRequested(42L, sku, 2);
+    
+        String body = objectMapper.writeValueAsString(request);
+
+        sqsClient.sendMessage(builder -> builder
+            .queueUrl(requestQueueUrl)
+            .messageBody(body));
         
-            String body = objectMapper.writeValueAsString(request);
+        consumer.processOne();
 
-            sqsClient.sendMessage(builder -> builder
-                .queueUrl(requestQueueUrl)
-                .messageBody(body));
-            
-            consumer.processOne();
-
-        } finally {
-            inventoryRepository.deleteById(inventoryId);
-        }
-
-        var message = sqsClient.receiveMessage(builder -> builder
+        Message message = sqsClient.receiveMessage(builder -> builder
                 .queueUrl(resultQueueUrl)
                 .waitTimeSeconds(5))
             .messages().stream().findFirst().orElseThrow();
         
-        var result = objectMapper.readValue(message.body(), ReservationResult.class);
+        ReservationResult result = objectMapper.readValue(message.body(), ReservationResult.class);
         
         assertEquals(new ReservationResult(42L, ReservationStatus.CONFIRMED), result);
+        
+        // Cleanup
+        inventoryRepository.deleteById(inventoryId);
+        outcomeRepository.deleteById(result.orderId());
     }
 
     @Test
@@ -118,5 +123,8 @@ public class ReservationRequestConsumerIntegrationTest {
         var result = objectMapper.readValue(message.body(), ReservationResult.class);
         
         assertEquals(new ReservationResult(42L, ReservationStatus.REJECTED), result);
+
+        // Cleanup
+        outcomeRepository.deleteById(result.orderId());
     }
 }

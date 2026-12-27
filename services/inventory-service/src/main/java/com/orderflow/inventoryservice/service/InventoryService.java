@@ -1,20 +1,24 @@
 package com.orderflow.inventoryservice.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.orderflow.inventoryservice.exception.InsufficientStockException;
 import com.orderflow.inventoryservice.exception.InventoryNotFoundException;
+import com.orderflow.inventoryservice.messaging.ReservationResult.ReservationStatus;
 import com.orderflow.inventoryservice.persistence.InventoryEntity;
 import com.orderflow.inventoryservice.persistence.InventoryRepository;
-
-import jakarta.transaction.Transactional;
+import com.orderflow.inventoryservice.persistence.ReservationOutcomeEntity;
+import com.orderflow.inventoryservice.persistence.ReservationOutcomeRepository;
 
 @Service
 public class InventoryService {
     private final InventoryRepository inventoryRepository;
+    private final ReservationOutcomeRepository outcomeRepository;
 
-    public InventoryService(InventoryRepository inventoryRepository) {
+    public InventoryService(InventoryRepository inventoryRepository, ReservationOutcomeRepository outcomeRepository) {
         this.inventoryRepository = inventoryRepository;
+        this.outcomeRepository = outcomeRepository;
     }
 
     @Transactional
@@ -36,6 +40,38 @@ public class InventoryService {
         
         } else { // Unexpected multiple rows changing
             throw new IllegalStateException("Multiple rows changed with unique SKU identifier.");
+        }
+    }
+
+    @Transactional
+    public ReservationStatus reserveForOrder(Long orderId, String sku, int quantity) {
+        if (orderId == null) throw new IllegalArgumentException("Order ID cannot be null.");
+        if (sku.isBlank()) throw new IllegalArgumentException("SKU cannot be blank.");
+        if (quantity <= 0) throw new IllegalArgumentException("Requested quantity must be positive.");
+
+        int rowsChanged = outcomeRepository.tryClaim(orderId);
+
+        if (rowsChanged == 1) { 
+            int stockRowsChanged = inventoryRepository.subtractStock(sku, quantity);
+
+            if (stockRowsChanged == 1) {
+                ReservationOutcomeEntity entity = outcomeRepository.findById(orderId).orElseThrow();
+                entity.markConfirmed();
+                return entity.getStatus();
+
+            } else if (stockRowsChanged == 0) { // Leave as REJECTED if no rows change
+                return ReservationStatus.REJECTED;
+
+            } else { // Unexpected multiple rows changing
+                throw new IllegalStateException("Multiple rows changed with unique SKU identifier.");
+            }
+
+        } else if (rowsChanged == 0) { // Skip stock update if no rows changed
+            ReservationOutcomeEntity entity = outcomeRepository.findById(orderId).orElseThrow();
+            return entity.getStatus();
+
+        } else { // Unexpected multiple rows changing
+            throw new IllegalStateException("Multiple rows changed with unique orderId identifier.");
         }
     }
 }
