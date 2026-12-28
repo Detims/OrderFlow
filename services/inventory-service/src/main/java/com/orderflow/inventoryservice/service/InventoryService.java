@@ -1,10 +1,13 @@
 package com.orderflow.inventoryservice.service;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.orderflow.inventoryservice.exception.InsufficientStockException;
 import com.orderflow.inventoryservice.exception.InventoryNotFoundException;
+import com.orderflow.inventoryservice.messaging.InventoryResponse;
 import com.orderflow.inventoryservice.messaging.ReservationResult.ReservationStatus;
 import com.orderflow.inventoryservice.persistence.InventoryEntity;
 import com.orderflow.inventoryservice.persistence.InventoryRepository;
@@ -26,6 +29,20 @@ public class InventoryService {
         entity = inventoryRepository.save(entity);
 
         return entity;
+    }
+
+    public List<InventoryResponse> listInventory() {
+        // Map entities to a response to only expose sku and quantity
+        return inventoryRepository.findAll().stream()
+            .map(entity -> new InventoryResponse(entity.getSku(), entity.getQuantity()))
+            .toList();
+    }
+
+    public InventoryResponse getInventoryBySku(String sku) {
+        InventoryEntity entity = inventoryRepository.findBySku(sku)
+            .orElseThrow(() -> new InventoryNotFoundException(sku));
+
+        return new InventoryResponse(entity.getSku(), entity.getQuantity());
     }
 
     @Transactional
