@@ -21,6 +21,13 @@ public class InventoryService {
         this.outcomeRepository = outcomeRepository;
     }
 
+    public InventoryEntity createInventory(String sku, int quantity) {
+        InventoryEntity entity = new InventoryEntity(sku, quantity);
+        entity = inventoryRepository.save(entity);
+
+        return entity;
+    }
+
     @Transactional
     public InventoryEntity reserveStock(String sku, int quantity) {
         if (sku.isBlank()) throw new IllegalArgumentException("SKU cannot be blank.");

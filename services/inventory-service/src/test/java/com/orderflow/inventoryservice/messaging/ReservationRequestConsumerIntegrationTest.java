@@ -166,20 +166,21 @@ public class ReservationRequestConsumerIntegrationTest {
 
         consumer.processOne();
 
-        message = sqsClient.receiveMessage(builder -> builder
-                .queueUrl(resultQueueUrl)
-                .waitTimeSeconds(5))
-            .messages().stream().findFirst().orElseThrow();
-        
-        result = objectMapper.readValue(message.body(), ReservationResult.class);
+        try {
+            message = sqsClient.receiveMessage(builder -> builder
+                    .queueUrl(resultQueueUrl)
+                    .waitTimeSeconds(5))
+                .messages().stream().findFirst().orElseThrow();
+            
+            result = objectMapper.readValue(message.body(), ReservationResult.class);
 
-        // Verify second reply is CONFIRMED
-        assertEquals(new ReservationResult(orderId, ReservationStatus.CONFIRMED), result);
-        // Verify stock only gets deducted once
-        assertEquals(3, inventoryRepository.findById(inventoryId).orElseThrow().getQuantity());
-
-        // Cleanup
-        outcomeRepository.deleteById(result.orderId());
-        inventoryRepository.deleteById(inventoryId);
+            // Verify second reply is CONFIRMED
+            assertEquals(new ReservationResult(orderId, ReservationStatus.CONFIRMED), result);
+            // Verify stock only gets deducted once
+            assertEquals(3, inventoryRepository.findById(inventoryId).orElseThrow().getQuantity());
+        } finally {
+            // Cleanup
+            outcomeRepository.deleteById(result.orderId());
+        }
     }
 }

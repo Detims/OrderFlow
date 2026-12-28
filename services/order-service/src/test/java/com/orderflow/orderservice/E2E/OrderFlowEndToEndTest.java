@@ -30,19 +30,19 @@ public class OrderFlowEndToEndTest {
         String inventoryUrl = "jdbc:postgresql://localhost:5434/inventory";
         String user = "orderflow";
         String password = "local-dev-only";
-
-        // Insert an SKU with 5 units into the database
-        try(Connection con = DriverManager.getConnection(inventoryUrl, user, password);
-            PreparedStatement ps = con.prepareStatement(
-            "INSERT INTO public.inventory (sku, quantity) VALUES (?, ?)")) {
-
-            ps.setString(1, sku);
-            ps.setInt(2, 5);
-            assertEquals(1, ps.executeUpdate());
-        }
-        
         HttpClient client = HttpClient.newHttpClient();
         JsonMapper mapper = new JsonMapper();
+
+        // Insert an SKU with 5 units into the database
+        var createInventoryRequest = HttpRequest.newBuilder(
+                URI.create("http://localhost:8081/api/inventory"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(
+                "{\"sku\":\"%s\",\"quantity\":5}".formatted(sku)))
+            .build();
+        
+        HttpResponse<String> inventoryResponse = client.send(createInventoryRequest, HttpResponse.BodyHandlers.ofString());
+        assertEquals(201, inventoryResponse.statusCode(), inventoryResponse.body());
 
         // Send an order for 2 units
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:8082/api/orders"))
