@@ -3,6 +3,7 @@ package com.orderflow.inventoryservice.messaging;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,7 +56,7 @@ public class ReservationRequestConsumerIntegrationTest {
         requestQueueUrl = sqsClient.createQueue(builder -> builder.queueName(requestQueueName)).queueUrl();
         resultQueueUrl = sqsClient.createQueue(builder -> builder.queueName(resultQueueName)).queueUrl();
         
-        var publisher = new ReservationResultPublisher(sqsClient, objectMapper, resultQueueName);
+        ReservationResultPublisher publisher = new ReservationResultPublisher(sqsClient, objectMapper, resultQueueName);
         consumer = new ReservationRequestConsumer(sqsClient, objectMapper, inventoryService, publisher, requestQueueName);
     }
 
@@ -79,7 +80,7 @@ public class ReservationRequestConsumerIntegrationTest {
         String sku = "SKU-TEST-" + UUID.randomUUID();
         Long inventoryId = inventoryRepository.saveAndFlush(new InventoryEntity(sku, 5)).getId();
 
-        var request = new ReservationRequested(42L, sku, 2);
+        ReservationRequested request = new ReservationRequested(42L, sku, 2);
     
         String body = objectMapper.writeValueAsString(request);
 
@@ -106,7 +107,7 @@ public class ReservationRequestConsumerIntegrationTest {
     @Test
     void publisherRejectionForUnknownSku() {
         String sku = "MISSING-" + UUID.randomUUID();
-        var request = new ReservationRequested(42L, sku, 2);
+        ReservationRequested request = new ReservationRequested(42L, sku, 2);
         
         String body = objectMapper.writeValueAsString(request);
         sqsClient.sendMessage(builder -> builder
@@ -115,16 +116,70 @@ public class ReservationRequestConsumerIntegrationTest {
 
         consumer.processOne();
 
-        var message = sqsClient.receiveMessage(builder -> builder
+        Message message = sqsClient.receiveMessage(builder -> builder
                 .queueUrl(resultQueueUrl)
                 .waitTimeSeconds(5))
             .messages().stream().findFirst().orElseThrow();
         
-        var result = objectMapper.readValue(message.body(), ReservationResult.class);
+        ReservationResult result = objectMapper.readValue(message.body(), ReservationResult.class);
         
         assertEquals(new ReservationResult(42L, ReservationStatus.REJECTED), result);
 
         // Cleanup
         outcomeRepository.deleteById(result.orderId());
+    }
+
+    @Test
+    void testDuplicateReservationRequests() {
+        String sku = "SKU-TEST-" + UUID.randomUUID();
+        long orderId = ThreadLocalRandom.current().nextLong(1_000_000L, Long.MAX_VALUE);
+        Long inventoryId = inventoryRepository.saveAndFlush(new InventoryEntity(sku, 5)).getId();
+        
+        ReservationRequested request = new ReservationRequested(orderId, sku, 2);
+        
+        String body = objectMapper.writeValueAsString(request);
+
+        // Send same request twice
+        for (int i = 0; i < 2; i++) {
+            sqsClient.sendMessage(builder -> builder
+                .queueUrl(requestQueueUrl)
+                .messageBody(body));
+        }
+
+        consumer.processOne();
+
+        Message message = sqsClient.receiveMessage(builder -> builder
+                .queueUrl(resultQueueUrl)
+                .waitTimeSeconds(5))
+            .messages().stream().findFirst().orElseThrow();
+        
+        ReservationResult result = objectMapper.readValue(message.body(), ReservationResult.class);
+        
+        assertEquals(new ReservationResult(orderId, ReservationStatus.CONFIRMED), result);
+        assertEquals(3, inventoryRepository.findById(inventoryId).orElseThrow().getQuantity());
+
+        // Delete first SQS reply and keep database outcome
+        String receiptHandle = message.receiptHandle();
+        sqsClient.deleteMessage(builder -> builder
+            .queueUrl(resultQueueUrl)
+            .receiptHandle(receiptHandle));
+
+        consumer.processOne();
+
+        message = sqsClient.receiveMessage(builder -> builder
+                .queueUrl(resultQueueUrl)
+                .waitTimeSeconds(5))
+            .messages().stream().findFirst().orElseThrow();
+        
+        result = objectMapper.readValue(message.body(), ReservationResult.class);
+
+        // Verify second reply is CONFIRMED
+        assertEquals(new ReservationResult(orderId, ReservationStatus.CONFIRMED), result);
+        // Verify stock only gets deducted once
+        assertEquals(3, inventoryRepository.findById(inventoryId).orElseThrow().getQuantity());
+
+        // Cleanup
+        outcomeRepository.deleteById(result.orderId());
+        inventoryRepository.deleteById(inventoryId);
     }
 }
