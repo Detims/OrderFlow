@@ -8,13 +8,20 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "inventory")
+@Table(
+    name = "inventory",
+    uniqueConstraints = @UniqueConstraint(
+        name = "uk_inventory_sku",
+        columnNames = "sku"
+    ) 
+)
 public class InventoryEntity {
     
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
-    @Column(nullable = false, unique = true) private String sku;
+    @Column(nullable = false) private String sku;
     @Column(nullable = false) private int quantity;
 
     // JPA requires a no-argument constructor to create entities

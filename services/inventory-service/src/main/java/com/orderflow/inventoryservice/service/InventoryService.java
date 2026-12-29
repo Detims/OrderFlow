@@ -2,9 +2,12 @@ package com.orderflow.inventoryservice.service;
 
 import java.util.List;
 
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.orderflow.inventoryservice.exception.DuplicateSkuException;
 import com.orderflow.inventoryservice.exception.InsufficientStockException;
 import com.orderflow.inventoryservice.exception.InventoryNotFoundException;
 import com.orderflow.inventoryservice.messaging.InventoryResponse;
@@ -14,10 +17,21 @@ import com.orderflow.inventoryservice.persistence.InventoryRepository;
 import com.orderflow.inventoryservice.persistence.ReservationOutcomeEntity;
 import com.orderflow.inventoryservice.persistence.ReservationOutcomeRepository;
 
+
 @Service
 public class InventoryService {
     private final InventoryRepository inventoryRepository;
     private final ReservationOutcomeRepository outcomeRepository;
+
+    private boolean isSkuUniqueViolation(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConstraintViolationException violation 
+                    && "uk_inventory_sku".equals(violation.getConstraintName())) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     public InventoryService(InventoryRepository inventoryRepository, ReservationOutcomeRepository outcomeRepository) {
         this.inventoryRepository = inventoryRepository;
@@ -26,8 +40,14 @@ public class InventoryService {
 
     public InventoryEntity createInventory(String sku, int quantity) {
         InventoryEntity entity = new InventoryEntity(sku, quantity);
-        entity = inventoryRepository.save(entity);
+        try {
+            entity = inventoryRepository.saveAndFlush(entity);
 
+        } catch(DataIntegrityViolationException e) {
+            if (isSkuUniqueViolation(e)) throw new DuplicateSkuException(sku);
+            throw e;
+        }
+    
         return entity;
     }
 
