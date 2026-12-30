@@ -1,0 +1,125 @@
+package com.orderflow.orderservice.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.orderflow.orderservice.exception.OrderNotFoundException;
+import com.orderflow.orderservice.messaging.ReservationRequestPublisher;
+import com.orderflow.orderservice.messaging.ReservationRequested;
+import com.orderflow.orderservice.order.Order;
+import com.orderflow.orderservice.order.Order.OrderStatus;
+import com.orderflow.orderservice.persistence.OrderEntity;
+import com.orderflow.orderservice.persistence.OrderRepository;
+
+@ExtendWith(MockitoExtension.class)
+public class OrderServiceTest {
+    @Mock 
+    private OrderRepository repository;
+    
+    @Mock
+    private OrderEntity savedEntity;
+
+    @Mock
+    private ReservationRequestPublisher reservationRequestPublisher;
+    
+    @InjectMocks 
+    private OrderService orderService;
+
+    @Captor 
+    ArgumentCaptor<OrderEntity> orderCaptor;
+
+    @Test
+    void checkOrderService() {
+        // Stub that returns saved entity when save is called
+        when(repository.save(any(OrderEntity.class))).thenReturn(savedEntity);
+        when(savedEntity.getId()).thenReturn(42L);
+
+        Order order = orderService.createOrder("SKU-100", 2);
+        
+        verify(repository).save(any(OrderEntity.class));
+        // check the exact record handed to publisher
+        verify(reservationRequestPublisher).publish(new ReservationRequested(42L, "SKU-100", 2));
+
+        assertEquals("SKU-100", order.getSku());
+        assertEquals(2, order.getQuantity());
+        assertEquals(OrderStatus.PENDING, order.getStatus());
+    }
+
+    @Test 
+    void checkInvalidOrder() {
+        assertThrows(IllegalArgumentException.class, () -> orderService.createOrder("", 2));
+
+        // Verify repository.save(...) was never called
+        verify(repository, never()).save(any(OrderEntity.class));
+    }
+
+    @Test 
+    void checkOrderDetailsSaved() {
+        when(repository.save(any(OrderEntity.class))).thenReturn(savedEntity);
+        orderService.createOrder("SKU-100", 2);
+        
+        // Capture and inspect the argument passed to repository.save
+        verify(repository).save(orderCaptor.capture());
+        OrderEntity value = orderCaptor.getValue();
+        assertEquals("SKU-100", value.getSku());
+        assertEquals(2, value.getQuantity());
+        assertEquals(OrderStatus.PENDING, value.getStatus());
+    }
+
+    @Test 
+    void checkOrderIdExists() {
+        when(repository.save(any(OrderEntity.class))).thenReturn(savedEntity);
+        when(savedEntity.getId()).thenReturn(42L);
+
+        Order order = orderService.createOrder("SKU-100", 2);
+
+        assertEquals(42L, order.getId());
+    }
+
+    @Test
+    void retrieveNonExistentOrder() {
+        assertThrows(OrderNotFoundException.class, () -> orderService.findOrder((long) -1));
+    }
+
+    @Test
+    void retrieveOrder() {
+        when(repository.findById(42L)).thenReturn(Optional.of(savedEntity));
+        when(savedEntity.getId()).thenReturn(42L);
+        when(savedEntity.getSku()).thenReturn("SKU-100");
+        when(savedEntity.getQuantity()).thenReturn(2);
+        when(savedEntity.getStatus()).thenReturn(OrderStatus.PENDING);
+
+        Order order = orderService.findOrder(42L);
+
+        assertEquals(42L, order.getId());
+        assertEquals("SKU-100", order.getSku());
+        assertEquals(2, order.getQuantity());
+        assertEquals(OrderStatus.PENDING, order.getStatus());
+    }
+
+    @Test
+    void checkConfirmedOrderDoesNotChangeWhenRejecting() {
+        Long orderId = 42L;
+        OrderEntity entity = new OrderEntity("SKU-100", 2, OrderStatus.CONFIRMED);
+
+        when(repository.findById(orderId)).thenReturn(Optional.of(entity));
+
+        orderService.applyReservationResult(orderId, OrderStatus.REJECTED);
+
+        assertEquals(OrderStatus.CONFIRMED, entity.getStatus());
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "properties": [
+    {
+      "name": "orderflow.sqs.request-queue",
+      "type": "java.lang.String",
+      "defaultValue": "order-requests"
+    },
+    {
+      "name": "orderflow.sqs.result-queue",
+      "type": "java.lang.String",
+      "defaultValue": "order-results"
+    },
+    {
+      "name": "orderflow.sqs.polling-enabled",
+      "type": "java.lang.Boolean",
+      "defaultValue": false
+    }
+  ]
+}
