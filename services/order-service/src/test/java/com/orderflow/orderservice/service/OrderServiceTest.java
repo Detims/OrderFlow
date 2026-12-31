@@ -61,6 +61,7 @@ public class OrderServiceTest {
         // check the exact record handed to publisher
         verify(reservationRequestPublisher).publish(new ReservationRequested(orderId, sku, quantity));
 
+        assertEquals(orderId, order.id());
         assertEquals(sku, order.sku());
         assertEquals(quantity, order.quantity());
         assertEquals(OrderStatus.PENDING, order.status());
@@ -85,16 +86,6 @@ public class OrderServiceTest {
         assertEquals("SKU-100", value.getSku());
         assertEquals(2, value.getQuantity());
         assertEquals(OrderStatus.PENDING, value.getStatus());
-    }
-
-    @Test 
-    void checkOrderIdExists() {
-        when(repository.save(any(OrderEntity.class))).thenReturn(savedEntity);
-        when(savedEntity.getId()).thenReturn(42L);
-
-        OrderResponse order = orderService.createOrder("SKU-100", 2);
-
-        assertEquals(42L, order.id());
     }
 
     @Test

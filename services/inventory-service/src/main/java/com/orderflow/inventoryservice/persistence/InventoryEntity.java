@@ -1,7 +1,5 @@
 package com.orderflow.inventoryservice.persistence;
 
-import com.orderflow.inventoryservice.exception.InsufficientStockException;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -50,12 +48,5 @@ public class InventoryEntity {
 
     public int getQuantity() {
         return this.quantity;
-    }
-
-    public void decreaseQuantity(int quantity) {
-        if (quantity <= 0) throw new IllegalArgumentException("Requested quantity should be positive.");
-        if (this.quantity < quantity) throw new InsufficientStockException(this.sku, quantity);
-
-        this.quantity -= quantity;
     }
 }
