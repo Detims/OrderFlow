@@ -17,7 +17,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.orderflow.orderservice.exception.OrderNotFoundException;
-import com.orderflow.orderservice.order.Order;
+import com.orderflow.orderservice.messaging.OrderResponse;
+import com.orderflow.orderservice.order.OrderStatus;
 import com.orderflow.orderservice.service.OrderService;
 
 @WebMvcTest(OrderController.class)
@@ -46,8 +47,7 @@ class OrderControllerTest {
                     """;
 
         // Stub that tells what the mock should return for the call
-        Order expectedOrder = new Order("SKU-100", 2);
-        expectedOrder.setId(42L);
+        OrderResponse expectedOrder = new OrderResponse(42L, "SKU-100", 2, OrderStatus.PENDING);
     
         when(orderService.createOrder("SKU-100", 2))
             .thenReturn(expectedOrder);
@@ -96,8 +96,7 @@ class OrderControllerTest {
     void testGetOrder() throws Exception {
 
         // Stub mock service to return order with sample ID
-        Order expectedOrder = new Order("SKU-100", 2);
-        expectedOrder.setId(42L);
+        OrderResponse expectedOrder = new OrderResponse(42L, "SKU-100", 2, OrderStatus.PENDING);
 
         when(orderService.findOrder(42L))
             .thenReturn(expectedOrder);

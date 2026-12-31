@@ -1,6 +1,6 @@
 package com.orderflow.orderservice.persistence;
 
-import com.orderflow.orderservice.order.Order.OrderStatus;
+import com.orderflow.orderservice.order.OrderStatus;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -20,10 +20,19 @@ public class OrderEntity {
     @Column(nullable = false) private int quantity;
     @Column(nullable = false) @Enumerated(EnumType.STRING) private OrderStatus status;
 
-    // JPA needs this for reading rows
+    // JPA uses this to load existing orders
     protected OrderEntity() {}
 
-    public OrderEntity(String sku, int quantity, OrderStatus status) {
+    // Factory method for validation before creating an OrderEntity
+    public static OrderEntity create(String sku, int quantity) {
+        if (sku == null || sku.isBlank() || quantity <= 0) {
+            throw new IllegalArgumentException("SKU must be nonblank and quantity must be positive.");
+        }
+
+        return new OrderEntity(sku, quantity, OrderStatus.PENDING);
+    }
+
+    private OrderEntity(String sku, int quantity, OrderStatus status) {
         this.sku = sku;
         this.quantity = quantity;
         this.status = status;

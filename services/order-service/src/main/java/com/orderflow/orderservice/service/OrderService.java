@@ -1,13 +1,13 @@
 package com.orderflow.orderservice.service;
 
+import com.orderflow.orderservice.messaging.OrderResponse;
 import com.orderflow.orderservice.messaging.ReservationRequestPublisher;
 import com.orderflow.orderservice.messaging.ReservationRequested;
 
 import org.springframework.stereotype.Service;
 
 import com.orderflow.orderservice.exception.OrderNotFoundException;
-import com.orderflow.orderservice.order.Order;
-import com.orderflow.orderservice.order.Order.OrderStatus;
+import com.orderflow.orderservice.order.OrderStatus;
 import com.orderflow.orderservice.persistence.OrderEntity;
 import com.orderflow.orderservice.persistence.OrderRepository;
 
@@ -23,32 +23,23 @@ public class OrderService {
         this.reservationRequestPublisher = reservationRequestPublisher;
     }
 
-    public Order createOrder(String sku, int quantity) {
-        Order order = new Order(sku, quantity);
-        OrderEntity entity = new OrderEntity(order.getSku(), order.getQuantity(), order.getStatus());
+    public OrderResponse createOrder(String sku, int quantity) {
+        OrderEntity saved = orderRepository.save(OrderEntity.create(sku, quantity));
 
-        entity = orderRepository.save(entity);
-        order.setId(entity.getId());
+        reservationRequestPublisher.publish(
+            new ReservationRequested(saved.getId(), saved.getSku(), saved.getQuantity())
+        );
 
-        reservationRequestPublisher.publish(new ReservationRequested(order.getId(), order.getSku(), order.getQuantity()));
-
-        return order;
+        return new OrderResponse(
+            saved.getId(), saved.getSku(), saved.getQuantity(), saved.getStatus()
+        );
     }
 
-    public Order findOrder(Long id) {
+    public OrderResponse findOrder(Long id) {
         OrderEntity entity = orderRepository.findById(id)
             .orElseThrow(() -> new OrderNotFoundException(id));
 
-        Order order = new Order(entity.getSku(), entity.getQuantity());
-        order.setId(entity.getId());
-
-        OrderStatus status = entity.getStatus();
-        if (status == OrderStatus.CONFIRMED) 
-            order.confirm();
-        else if (status == OrderStatus.REJECTED)
-            order.reject();
-
-        return order;
+        return new OrderResponse(entity.getId(), entity.getSku(), entity.getQuantity(), entity.getStatus());
     }
 
     @Transactional

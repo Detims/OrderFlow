@@ -7,7 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.orderflow.orderservice.messaging.ReservationResult.ReservationStatus;
-import com.orderflow.orderservice.order.Order.OrderStatus;
+import com.orderflow.orderservice.order.OrderStatus;
 import com.orderflow.orderservice.service.OrderService;
 
 import software.amazon.awssdk.services.sqs.SqsClient;

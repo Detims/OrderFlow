@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import com.orderflow.orderservice.messaging.ReservationResult.ReservationStatus;
-import com.orderflow.orderservice.order.Order.OrderStatus;
+import com.orderflow.orderservice.order.OrderStatus;
 import com.orderflow.orderservice.persistence.OrderEntity;
 import com.orderflow.orderservice.persistence.OrderRepository;
 import com.orderflow.orderservice.service.OrderService;
@@ -56,7 +56,7 @@ public class ReservationResultConsumerIntegrationTest {
     @Test
     void checkDatabaseUpdate() {
         String sku = "SKU-TEST-" + UUID.randomUUID();
-        Long orderId = orderRepository.saveAndFlush(new OrderEntity(sku, 5, OrderStatus.PENDING)).getId();
+        Long orderId = orderRepository.saveAndFlush(OrderEntity.create(sku, 5)).getId();
 
         try {
             var result = new ReservationResult(orderId, ReservationStatus.CONFIRMED);

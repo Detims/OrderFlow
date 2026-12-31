@@ -7,7 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.orderflow.orderservice.order.Order.OrderStatus;
+import com.orderflow.orderservice.order.OrderStatus;
 
 @SpringBootTest 
 @Transactional 
@@ -17,7 +17,7 @@ public class OrderRepositoryTest {
 
     @Test 
     void testOrderEntity() {
-        OrderEntity entity = new OrderEntity("SKU-100", 1, OrderStatus.PENDING);
+        OrderEntity entity = OrderEntity.create("SKU-100", 1);
 
         repository.save(entity);
         Long id = entity.getId();

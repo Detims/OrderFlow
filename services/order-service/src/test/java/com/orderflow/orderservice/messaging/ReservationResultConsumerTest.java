@@ -13,7 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.orderflow.orderservice.messaging.ReservationResult.ReservationStatus;
-import com.orderflow.orderservice.order.Order.OrderStatus;
+import com.orderflow.orderservice.order.OrderStatus;
 import com.orderflow.orderservice.persistence.OrderEntity;
 import com.orderflow.orderservice.persistence.OrderRepository;
 import com.orderflow.orderservice.service.OrderService;
@@ -45,7 +45,7 @@ public class ReservationResultConsumerTest {
     @Test
     void testConsumerHandle() {
         Long orderId = 42L;
-        OrderEntity entity = new OrderEntity("SKU-100", 2, OrderStatus.PENDING);
+        OrderEntity entity = OrderEntity.create("SKU-100", 2);
         ReservationResult result = new ReservationResult(orderId, ReservationStatus.CONFIRMED);
 
         when(repository.findById(orderId)).thenReturn(Optional.of(entity));

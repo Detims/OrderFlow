@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.orderflow.orderservice.order.Order;
+import com.orderflow.orderservice.messaging.OrderResponse;
 import com.orderflow.orderservice.service.OrderService;
 
 import jakarta.validation.Valid;
@@ -30,13 +30,13 @@ public class OrderController {
     }
 
     @GetMapping("/orders/{id}")
-    public Order getOrder(@PathVariable Long id) {
+    public OrderResponse getOrder(@PathVariable Long id) {
         return this.orderService.findOrder(id);
     }
 
     @PostMapping("/orders")
     @ResponseStatus(HttpStatus.CREATED)
-    public Order createOrder(@Valid @RequestBody CreateOrderRequest request) {
+    public OrderResponse createOrder(@Valid @RequestBody CreateOrderRequest request) {
         return orderService.createOrder(request.sku(), request.quantity());
     }
 }
