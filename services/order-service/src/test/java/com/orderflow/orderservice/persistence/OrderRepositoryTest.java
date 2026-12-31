@@ -2,6 +2,7 @@ package com.orderflow.orderservice.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,11 +17,12 @@ public class OrderRepositoryTest {
     private OrderRepository repository;
 
     @Test 
+    @DisplayName("Saves an order and finds it by the generated ID")
     void testOrderEntity() {
         OrderEntity entity = OrderEntity.create("SKU-100", 1);
 
         repository.save(entity);
-        Long id = entity.getId();
+        long id = entity.getId();
 
         OrderEntity found = repository.findById(id).orElseThrow();
 

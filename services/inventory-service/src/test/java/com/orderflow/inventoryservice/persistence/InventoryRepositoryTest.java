@@ -58,7 +58,7 @@ public class InventoryRepositoryTest {
         InventoryEntity entity = new InventoryEntity("SKU-100", 2);
 
         InventoryEntity saved = repository.save(entity);
-        Long id = saved.getId();
+        long id = saved.getId();
 
         InventoryEntity found = repository.findById(id).orElseThrow();
 
@@ -85,7 +85,7 @@ public class InventoryRepositoryTest {
     @DisplayName("Run two threads to reserve stock and check that only one thread is successful due to stock being insufficient after one transaction")
     void testCompetingReservations() throws InterruptedException {
         String sku = "SKU-INT-100";
-        Long seedId = repository.saveAndFlush(new InventoryEntity(sku, 5)).getId();
+        long seedId = repository.saveAndFlush(new InventoryEntity(sku, 5)).getId();
 
         reservationThread t1 = new reservationThread(sku, 4);
         reservationThread t2 = new reservationThread(sku, 4);

@@ -82,8 +82,8 @@ public class InventoryServiceIntegrationTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void testReserveForOrder() {
         String sku = "SKU-TEST-" + UUID.randomUUID();
-        Long inventoryId = repository.saveAndFlush(new InventoryEntity(sku, 5)).getId();
-        Long orderId = Long.MAX_VALUE - 1L;
+        long inventoryId = repository.saveAndFlush(new InventoryEntity(sku, 5)).getId();
+        long orderId = Long.MAX_VALUE - 1L;
         
         try {
             // Call the service twice with the same order

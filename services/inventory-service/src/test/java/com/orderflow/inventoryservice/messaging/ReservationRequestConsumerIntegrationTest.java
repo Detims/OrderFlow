@@ -78,7 +78,7 @@ public class ReservationRequestConsumerIntegrationTest {
     void testProcessOne() {
         // Seed an SKU with enough stock for the test
         String sku = "SKU-TEST-" + UUID.randomUUID();
-        Long inventoryId = inventoryRepository.saveAndFlush(new InventoryEntity(sku, 5)).getId();
+        long inventoryId = inventoryRepository.saveAndFlush(new InventoryEntity(sku, 5)).getId();
 
         ReservationRequested request = new ReservationRequested(42L, sku, 2);
     
@@ -133,7 +133,7 @@ public class ReservationRequestConsumerIntegrationTest {
     void testDuplicateReservationRequests() {
         String sku = "SKU-TEST-" + UUID.randomUUID();
         long orderId = ThreadLocalRandom.current().nextLong(1_000_000L, Long.MAX_VALUE);
-        Long inventoryId = inventoryRepository.saveAndFlush(new InventoryEntity(sku, 5)).getId();
+        long inventoryId = inventoryRepository.saveAndFlush(new InventoryEntity(sku, 5)).getId();
         
         ReservationRequested request = new ReservationRequested(orderId, sku, 2);
         

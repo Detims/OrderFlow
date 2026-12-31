@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.Optional;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -26,6 +27,7 @@ import com.orderflow.orderservice.persistence.OrderEntity;
 import com.orderflow.orderservice.persistence.OrderRepository;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("Mock tests for OrderService")
 public class OrderServiceTest {
     @Mock 
     private OrderRepository repository;
@@ -43,6 +45,7 @@ public class OrderServiceTest {
     ArgumentCaptor<OrderEntity> orderCaptor;
 
     @Test
+    @DisplayName("Saves a new order, publishes reservation request, and returns pending order")
     void checkOrderService() {
         long orderId = 42L;
         String sku = "SKU-100";
@@ -68,6 +71,7 @@ public class OrderServiceTest {
     }
 
     @Test 
+    @DisplayName("Rejects blank SKU before saving order")
     void checkInvalidOrder() {
         assertThrows(IllegalArgumentException.class, () -> orderService.createOrder("", 2));
 
@@ -76,6 +80,7 @@ public class OrderServiceTest {
     }
 
     @Test 
+    @DisplayName("Passes requested SKU and quantity and PENDING status to repository")
     void checkOrderDetailsSaved() {
         when(repository.save(any(OrderEntity.class))).thenReturn(savedEntity);
         orderService.createOrder("SKU-100", 2);
@@ -83,17 +88,20 @@ public class OrderServiceTest {
         // Capture and inspect the argument passed to repository.save
         verify(repository).save(orderCaptor.capture());
         OrderEntity value = orderCaptor.getValue();
+
         assertEquals("SKU-100", value.getSku());
         assertEquals(2, value.getQuantity());
         assertEquals(OrderStatus.PENDING, value.getStatus());
     }
 
     @Test
+    @DisplayName("Throws OrderNotFoundException for unknown order ID")
     void retrieveNonExistentOrder() {
         assertThrows(OrderNotFoundException.class, () -> orderService.findOrder((long) -1));
     }
 
     @Test
+    @DisplayName("Returns stored order details of an existing ID")
     void retrieveOrder() {
         when(repository.findById(42L)).thenReturn(Optional.of(savedEntity));
         when(savedEntity.getId()).thenReturn(42L);
@@ -110,8 +118,9 @@ public class OrderServiceTest {
     }
 
     @Test
+    @DisplayName("A confirmed order cannot be changed to a rejected one")
     void checkConfirmedOrderDoesNotChangeWhenRejecting() {
-        Long orderId = 42L;
+        long orderId = 42L;
         OrderEntity entity = OrderEntity.create("SKU-100", 2);
         entity.setStatus(OrderStatus.CONFIRMED);
 

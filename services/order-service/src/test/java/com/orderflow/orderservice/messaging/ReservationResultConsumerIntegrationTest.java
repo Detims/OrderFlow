@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -54,9 +55,10 @@ public class ReservationResultConsumerIntegrationTest {
     }
 
     @Test
+    @DisplayName("Confirming a confirmed SQS result persists the CONFIRMED status")
     void checkDatabaseUpdate() {
         String sku = "SKU-TEST-" + UUID.randomUUID();
-        Long orderId = orderRepository.saveAndFlush(OrderEntity.create(sku, 5)).getId();
+        long orderId = orderRepository.saveAndFlush(OrderEntity.create(sku, 5)).getId();
 
         try {
             var result = new ReservationResult(orderId, ReservationStatus.CONFIRMED);

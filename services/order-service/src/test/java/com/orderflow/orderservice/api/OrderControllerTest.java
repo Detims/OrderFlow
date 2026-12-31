@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -31,6 +32,7 @@ class OrderControllerTest {
     private OrderService orderService;
     
     @Test 
+    @DisplayName("GET /api/health returns 200 and running message")
     void testGetHealth() throws Exception {
         mockMvc.perform(get("/api/health"))
                 .andExpect(status().isOk())
@@ -38,6 +40,7 @@ class OrderControllerTest {
     }
 
     @Test
+    @DisplayName("POST /api/orders returns 201 with pending order")
     void testPostOrder() throws Exception {
         String request = """
                 {
@@ -63,6 +66,7 @@ class OrderControllerTest {
     }
 
     @Test 
+    @DisplayName("API should respond with status code 400 when sending a blank SKU")
     void testPostOrderBlankSku() throws Exception {
         String request = """
                 {
@@ -78,6 +82,7 @@ class OrderControllerTest {
     }
 
     @Test
+    @DisplayName("API should respond with status code 400 when sending a quantity of zero")
     void testPostOrderZeroQuantity() throws Exception {
         String request = """
                 {
@@ -93,6 +98,7 @@ class OrderControllerTest {
     }
     
     @Test
+    @DisplayName("GET /api/orders/{id} returns 200 with requested order")
     void testGetOrder() throws Exception {
 
         // Stub mock service to return order with sample ID
@@ -110,6 +116,7 @@ class OrderControllerTest {
     }
 
     @Test
+    @DisplayName("Verify status code 404 when searching for a nonexistent order")
     void testGetNonExistentOrder() throws Exception {
         when(orderService.findOrder(42L))
             .thenThrow(new OrderNotFoundException(42L));

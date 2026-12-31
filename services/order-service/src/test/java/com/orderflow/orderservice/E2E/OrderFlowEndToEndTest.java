@@ -12,6 +12,7 @@ import java.sql.SQLException;
 import java.util.UUID;
 import java.util.concurrent.TimeoutException;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
@@ -21,6 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class OrderFlowEndToEndTest {
     
     @Test
+    @DisplayName("Create an order, and verify the order is confirmed and the inventory deducts the appropriate stock")
     void confirmsOrderAndDeductStock() throws SQLException, IOException, InterruptedException, TimeoutException {
         String sku = "SKU-E2E-" + UUID.randomUUID();
         HttpClient client = HttpClient.newHttpClient();

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -43,8 +44,9 @@ public class ReservationResultConsumerTest {
     }
 
     @Test
+    @DisplayName("A confirmed reservation result moves a pending order to CONFIRMED")
     void testConsumerHandle() {
-        Long orderId = 42L;
+        long orderId = 42L;
         OrderEntity entity = OrderEntity.create("SKU-100", 2);
         ReservationResult result = new ReservationResult(orderId, ReservationStatus.CONFIRMED);
 

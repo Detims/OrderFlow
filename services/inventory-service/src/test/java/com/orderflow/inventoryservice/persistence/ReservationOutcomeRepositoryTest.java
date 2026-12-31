@@ -28,7 +28,7 @@ public class ReservationOutcomeRepositoryTest {
 
     @Test
     void testTryClaim() {
-        Long orderId = 67L;
+        long orderId = 67L;
 
         assertEquals(1, repository.tryClaim(orderId));
         assertEquals(0, repository.tryClaim(orderId));

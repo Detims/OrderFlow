@@ -121,7 +121,7 @@ public class ReservationRequestConsumerTest {
         // Verify the delete uses "test-receipt" and correct queue URL
         var builder = DeleteMessageRequest.builder();
         deleteCaptor.getValue().accept(builder);
-        var request = builder.build();
+        DeleteMessageRequest request = builder.build();
 
         assertEquals(queueUrl, request.queueUrl());
         assertEquals("test-receipt", request.receiptHandle());
