@@ -70,7 +70,7 @@ public class InventoryService {
         if (sku.isBlank()) throw new IllegalArgumentException("SKU cannot be blank.");
         if (quantity <= 0) throw new IllegalArgumentException("Requested quantity must be positive.");
 
-        // Run a query in the database
+        // Decrease stock through database query; should only change 1 row
         int rowsChanged = inventoryRepository.subtractStock(sku, quantity);
 
         InventoryEntity entity = inventoryRepository.findBySku(sku)
@@ -95,13 +95,13 @@ public class InventoryService {
 
         int rowsChanged = outcomeRepository.tryClaim(orderId);
 
-        if (rowsChanged == 1) { 
+        if (rowsChanged == 1) { // A new order is being processed
             int stockRowsChanged = inventoryRepository.subtractStock(sku, quantity);
 
-            if (stockRowsChanged == 1) {
-                ReservationOutcomeEntity entity = outcomeRepository.findById(orderId).orElseThrow();
-                entity.markConfirmed();
-                return entity.getStatus();
+            if (stockRowsChanged == 1) { // Stock successfully deducted
+                ReservationOutcomeEntity outcomeEntity = outcomeRepository.findById(orderId).orElseThrow();
+                outcomeEntity.markConfirmed();
+                return outcomeEntity.getStatus();
 
             } else if (stockRowsChanged == 0) { // Leave as REJECTED if no rows change
                 return ReservationStatus.REJECTED;
@@ -110,7 +110,7 @@ public class InventoryService {
                 throw new IllegalStateException("Multiple rows changed with unique SKU identifier.");
             }
 
-        } else if (rowsChanged == 0) { // Skip stock update if no rows changed
+        } else if (rowsChanged == 0) { // Skip stock update if the order ID already exists in outcomes
             ReservationOutcomeEntity entity = outcomeRepository.findById(orderId).orElseThrow();
             return entity.getStatus();
 

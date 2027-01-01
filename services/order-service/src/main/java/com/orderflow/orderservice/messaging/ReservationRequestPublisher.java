@@ -19,6 +19,7 @@ public class ReservationRequestPublisher {
     }
 
     public void publish(ReservationRequested request) {
+        // Send a request for reservation through SQS 
         String json = objectMapper.writeValueAsString(request);
         String queueURL = sqsClient.getQueueUrl(builder -> builder.queueName(requestQueueName)).queueUrl(); // Resolve queue name order-requests to a URL
         sqsClient.sendMessage(builder -> builder

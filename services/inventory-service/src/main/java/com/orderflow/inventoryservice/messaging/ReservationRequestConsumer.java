@@ -62,7 +62,7 @@ public class ReservationRequestConsumer {
 
         ReservationResult result = handle(request);
 
-        publisher.publish(result);
+        publisher.publish(result); // Send the result to the results queue
 
         // After handle is successul, delete request with receipt handle
         sqsClient.deleteMessage(builder -> builder

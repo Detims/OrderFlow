@@ -24,6 +24,7 @@ public class OrderService {
     }
 
     public OrderResponse createOrder(String sku, int quantity) {
+        // Save, publish, and return a new order
         OrderEntity saved = orderRepository.save(OrderEntity.create(sku, quantity));
 
         reservationRequestPublisher.publish(
