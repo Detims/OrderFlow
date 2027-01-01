@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.orderflow.inventoryservice.exception.DuplicateSkuException;
 import com.orderflow.inventoryservice.exception.InsufficientStockException;
+import com.orderflow.inventoryservice.messaging.InventoryResponse;
 import com.orderflow.inventoryservice.messaging.ReservationResult.ReservationStatus;
 import com.orderflow.inventoryservice.persistence.InventoryEntity;
 import com.orderflow.inventoryservice.persistence.InventoryRepository;
@@ -42,11 +43,12 @@ public class InventoryServiceIntegrationTest {
     void testDuplicateSku() {
         String sku = "SKU-INT-100";
         int quantity = 5;
-        InventoryEntity entity = inventoryService.createInventory(sku, quantity);
+        InventoryResponse response = inventoryService.createInventory(sku, quantity);
+        InventoryEntity entity = repository.findBySku(response.sku()).orElseThrow();
 
         try {
             assertThrows(DuplicateSkuException.class, () -> inventoryService.createInventory(entity.getSku(), 99));
-            assertEquals(quantity, repository.findBySku(entity.getSku()).orElseThrow().getQuantity());
+            assertEquals(quantity, entity.getQuantity());
 
         } finally {
             repository.deleteById(entity.getId());

@@ -38,17 +38,17 @@ public class InventoryService {
         this.outcomeRepository = outcomeRepository;
     }
 
-    public InventoryEntity createInventory(String sku, int quantity) {
+    public InventoryResponse createInventory(String sku, int quantity) {
         InventoryEntity entity = new InventoryEntity(sku, quantity);
         try {
-            entity = inventoryRepository.saveAndFlush(entity);
+            entity = inventoryRepository.saveAndFlush(new InventoryEntity(sku, quantity));
 
         } catch(DataIntegrityViolationException e) {
             if (isSkuUniqueViolation(e)) throw new DuplicateSkuException(sku);
             throw e;
         }
     
-        return entity;
+        return new InventoryResponse(entity.getSku(), entity.getQuantity());
     }
 
     public List<InventoryResponse> listInventory() {
@@ -66,7 +66,7 @@ public class InventoryService {
     }
 
     @Transactional
-    public InventoryEntity reserveStock(String sku, int quantity) {
+    public InventoryResponse reserveStock(String sku, int quantity) {
         if (sku.isBlank()) throw new IllegalArgumentException("SKU cannot be blank.");
         if (quantity <= 0) throw new IllegalArgumentException("Requested quantity must be positive.");
 
@@ -77,7 +77,7 @@ public class InventoryService {
             .orElseThrow(() -> new InventoryNotFoundException(sku));
         
         if (rowsChanged == 1) { // Successful reservation
-            return entity;
+            return new InventoryResponse(entity.getSku(), entity.getQuantity());
 
         } else if (rowsChanged == 0) { // No rows changed; insufficient stock
             throw new InsufficientStockException(sku, quantity);

@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.orderflow.inventoryservice.exception.InsufficientStockException;
 import com.orderflow.inventoryservice.exception.InventoryNotFoundException;
+import com.orderflow.inventoryservice.messaging.InventoryResponse;
 import com.orderflow.inventoryservice.persistence.InventoryEntity;
 import com.orderflow.inventoryservice.persistence.InventoryRepository;
 
@@ -61,8 +62,8 @@ public class InventoryServiceTest {
         when(repository.subtractStock(sku, 2)).thenReturn(1);
         when(repository.findBySku(sku)).thenReturn(Optional.of(entity));
 
-        InventoryEntity result = inventoryService.reserveStock(sku, 2);
+        InventoryResponse response = inventoryService.reserveStock(sku, 2);
 
-        assertEquals(8, result.getQuantity());
+        assertEquals(8, response.quantity());
     }
 }

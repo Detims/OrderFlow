@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.orderflow.inventoryservice.exception.DuplicateSkuException;
 import com.orderflow.inventoryservice.exception.InsufficientStockException;
 import com.orderflow.inventoryservice.exception.InventoryNotFoundException;
-import com.orderflow.inventoryservice.persistence.InventoryEntity;
+import com.orderflow.inventoryservice.messaging.InventoryResponse;
 import com.orderflow.inventoryservice.service.InventoryService;
 
 @WebMvcTest(InventoryController.class)
@@ -46,7 +46,7 @@ public class InventoryControllerTest {
                     """;
 
         when(inventoryService.createInventory("SKU-100", 2))
-        .thenReturn(new InventoryEntity("SKU-100", 2));
+        .thenReturn(new InventoryResponse("SKU-100", 2));
         when(inventoryService.createInventory("SKU-100", 99))
             .thenThrow(new DuplicateSkuException("SKU-100"));
 
@@ -97,7 +97,7 @@ public class InventoryControllerTest {
                     """;
         
         // Mock returns inventory that remains
-        InventoryEntity expectedInventory = new InventoryEntity("SKU-100", 5);
+        InventoryResponse expectedInventory = new InventoryResponse("SKU-100", 5);
         
         when(inventoryService.reserveStock("SKU-100", 2)).thenReturn(expectedInventory);
 

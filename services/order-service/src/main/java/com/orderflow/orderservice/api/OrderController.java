@@ -31,7 +31,7 @@ public class OrderController {
 
     @GetMapping("/orders/{id}")
     public OrderResponse getOrder(@PathVariable Long id) {
-        return this.orderService.findOrder(id);
+        return orderService.findOrder(id);
     }
 
     @PostMapping("/orders")
